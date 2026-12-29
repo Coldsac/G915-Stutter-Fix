@@ -21,14 +21,6 @@ namespace GameListUpdater
     {
         private const string Url = "https://discord.com/api/v9/applications/detectable";
 
-        // Generic runtime / dev hosts that appear in Discord's list but run many
-        // non-game apps; excluded so they don't false-trigger the game profile.
-        private static readonly HashSet<string> Denylist = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "dotnet.exe", "python.exe", "pythonw.exe", "node.exe",
-            "ruby.exe", "perl.exe", "mono.exe", "pwsh.exe"
-        };
-
         private static int Main()
         {
             // TLS 1.2 (Discord requires it). 12288 = Tls13, OR'd in numerically so
@@ -153,7 +145,7 @@ namespace GameListUpdater
                     int slash = name.LastIndexOf('/');
                     if (slash >= 0) name = name.Substring(slash + 1);
                     name = name.Trim();
-                    if (name.Length > 0 && !Denylist.Contains(name)) result.Add(name);
+                    if (name.Length > 0 && !KeyboardRepeatFilter.GameExeDenylist.IsDenied(name)) result.Add(name);
                 }
             }
             return result;

@@ -127,7 +127,8 @@ It is **off by default**, so nothing changes unless you enable it. Configure the
 `AutoSwitchProfilesForGames`, `GameProfileMap`, and `DefaultGameProfile` in `config.json`. You can add
 a program that is not on the game list from **Tray → Game profile switching → Add custom executable...**:
 pick the `.exe` and the profile to use while it runs. **Mapped executables** lists those mappings and
-can remove one.
+can remove one. Everyday tools whose names also appear on Discord's list (`cl.exe`, `gh.exe`,
+`setup.exe`, and similar) are ignored unless you mapped them yourself.
 
 ## Does the game auto-switch feature need an internet connection?
 

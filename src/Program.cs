@@ -480,7 +480,12 @@ namespace KeyboardRepeatFilter
         {
             try
             {
-                _filter?.Stop();
+                if (_filter != null)
+                {
+                    _filter.Reload(_config);
+                    return;
+                }
+
                 _filter = new KeyboardHookFilter(_config);
                 _filter.Start();
             }
@@ -1814,6 +1819,10 @@ namespace KeyboardRepeatFilter
                     {
                         var t = line.Trim();
                         if (t.Length == 0 || t[0] == '#') continue;
+                        // Existing games.txt files still contain generic tool names
+                        // written before the denylist grew. Skip them here so a
+                        // compile or a GitHub CLI call cannot flip the game profile.
+                        if (GameExeDenylist.IsDenied(t)) continue;
                         set.Add(t);
                     }
                 }

@@ -14,7 +14,7 @@ is an optional version check at startup, which you can disable to keep it fully 
 app and your system is exactly as it was. User reports confirm it eliminates the stutter/double-keypress
 problem on affected G915/G915X units, and it's small enough to read end-to-end in a coffee break.
 
-> **Version 3.4.1**, Windows 10/11 x64 · .NET Framework 4.8 · MIT licensed · offline (optional startup version check, can be disabled)
+> **Version 3.4.2**, Windows 10/11 x64 · .NET Framework 4.8 · MIT licensed · offline (optional startup version check, can be disabled)
 >
 > **macOS:** see [`macos/README.md`](macos/README.md) — native menu-bar filter (same debounce algorithm via `CGEventTap`).
 
@@ -30,6 +30,14 @@ problem on affected G915/G915X units, and it's small enough to read end-to-end i
 | `GameListUpdater.exe` | Network-isolated companion, launched on demand from the tray, that downloads Discord's public detectable-games list and writes `games.txt` for the auto-switch-profiles-for-games feature. |
 
 ---
+
+## What's new in 3.4.2
+
+- **Game profile switching ignores everyday tools.** Discord's game list includes
+  names such as `cl.exe`, `gh.exe`, and `setup.exe`. Those processes used to switch
+  the gaming profile on and off while typing, and each switch briefly removed the
+  keyboard hook, so duplicate keypresses could get through. Generic tool names are
+  ignored unless mapped from the tray, and a profile change no longer drops the hook.
 
 ## What's new in 3.4.1
 
@@ -292,8 +300,9 @@ Which executables count as "a game" comes from **Discord's public detectable-gam
 **Check for game list update** to fetch it: a small, network-isolated companion, `GameListUpdater.exe`,
 downloads the list and writes `games.txt` next to the app. The resident tray app itself never makes
 that call, so with the feature off (the default) nothing new touches the network or watches your
-processes. Configure the mapping with `AutoSwitchProfilesForGames`, `GameProfileMap`, and
-`DefaultGameProfile` in `config.json`.
+processes. Everyday tools whose names also appear on that list (`cl.exe`, `gh.exe`, `setup.exe`, and
+similar) are ignored unless you mapped them yourself. Configure the mapping with
+`AutoSwitchProfilesForGames`, `GameProfileMap`, and `DefaultGameProfile` in `config.json`.
 
 To map a program that is not on that list, or to send one program to a specific profile, choose
 **Tray → Game profile switching → Add custom executable...**, pick the `.exe`, and choose the profile.

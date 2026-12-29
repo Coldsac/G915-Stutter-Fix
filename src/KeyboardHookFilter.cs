@@ -59,7 +59,7 @@ namespace KeyboardRepeatFilter
         private const double BurstGapMs = 25.0;
         private const int BurstMinStreak = 2;
 
-        private readonly FilterConfig _config;
+        private FilterConfig _config;
         private readonly long[] _lastUpTicks = new long[256];
         private readonly bool[] _isPressed = new bool[256];
         // BlockRepress-mode state: when a bounce key-down is swallowed, its matching
@@ -106,6 +106,61 @@ namespace KeyboardRepeatFilter
         }
 
         public void Start()
+        {
+            ApplySettings();
+
+            _messageThread = new Thread(MessageThreadMain)
+            {
+                IsBackground = true,
+                Name = "KeyboardRepeatFilter.MessageLoop"
+            };
+            _messageThread.Start();
+
+            if (!_startedSignal.Wait(TimeSpan.FromSeconds(5)))
+            {
+                throw new TimeoutException("Timed out waiting for keyboard hook to start.");
+            }
+
+            if (_startException != null)
+            {
+                throw new InvalidOperationException("Unable to start keyboard hook.", _startException);
+            }
+
+            Console.WriteLine("Keyboard hook active with threshold {0}ms (mode: {1}).",
+                _config.MinRepeatIntervalMs, _blockRelease ? "BlockRelease" : "BlockRepress");
+        }
+
+        // Swap filter settings without removing the hook. Profile switches used to
+        // Stop() and Start() a new hook; Windows delivers unfiltered keys in that
+        // gap, so a bounce that landed during a game-profile flip reached the app.
+        public void Reload(FilterConfig config)
+        {
+            if (config == null) throw new ArgumentNullException(nameof(config));
+
+            var pending = new List<PendingRelease>();
+            lock (_sync)
+            {
+                _config = config;
+                ApplySettings();
+
+                for (var i = 0; i < _pendingUp.Length; i++)
+                {
+                    if (!_pendingUp[i]) continue;
+                    pending.Add(new PendingRelease(i, _pendingExtended[i], _pendingScan[i]));
+                    CancelPendingUp(i);
+                    _isPressed[i] = false;
+                }
+            }
+
+            // A deferred key-up belongs to the previous profile. Emit it now so the
+            // key does not stick down after the mode or threshold changes.
+            foreach (var item in pending)
+            {
+                InjectKeyUp(item.Vk, item.Extended, item.ScanCode);
+            }
+        }
+
+        private void ApplySettings()
         {
             _blockRelease = string.Equals(_config.FilterMode, "BlockRelease", StringComparison.OrdinalIgnoreCase);
 
@@ -199,25 +254,22 @@ namespace KeyboardRepeatFilter
                 LogConfigWarning("Unrecognized key name(s) in config (ignored): " + string.Join(", ", unresolved));
             }
 
-            _messageThread = new Thread(MessageThreadMain)
-            {
-                IsBackground = true,
-                Name = "KeyboardRepeatFilter.MessageLoop"
-            };
-            _messageThread.Start();
-
-            if (!_startedSignal.Wait(TimeSpan.FromSeconds(5)))
-            {
-                throw new TimeoutException("Timed out waiting for keyboard hook to start.");
-            }
-
-            if (_startException != null)
-            {
-                throw new InvalidOperationException("Unable to start keyboard hook.", _startException);
-            }
-
             Console.WriteLine("Keyboard hook active with threshold {0}ms (mode: {1}).",
                 _config.MinRepeatIntervalMs, _blockRelease ? "BlockRelease" : "BlockRepress");
+        }
+
+        private readonly struct PendingRelease
+        {
+            public PendingRelease(int vk, bool extended, uint scanCode)
+            {
+                Vk = vk;
+                Extended = extended;
+                ScanCode = scanCode;
+            }
+
+            public int Vk { get; }
+            public bool Extended { get; }
+            public uint ScanCode { get; }
         }
 
         public void Stop()

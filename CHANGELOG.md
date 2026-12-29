@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented in this file.
 
+## [3.4.2] - 2026-12-28
+
+### Fixed
+- **Game profile switching no longer treats everyday tools as games.** Discord's
+  detectable-games list includes names such as `cl.exe`, `gh.exe`, `rg.exe`,
+  `setup.exe`, and `UnityCrashHandler64.exe`. Those processes flipped the gaming
+  profile on and off while typing, and each flip used to remove and reinstall the
+  keyboard hook. Duplicate keypresses that arrived in that gap were not filtered.
+  Generic tool names are now ignored unless they were mapped explicitly from the
+  tray, and a profile change reloads the filter without dropping the hook.
+
 ## [3.4.1] - 2026-12-14
 
 ### Added
